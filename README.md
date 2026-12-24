@@ -34,3 +34,4 @@ APK: `app/build/outputs/apk/debug/app-debug.apk`
 
 ## Pehli baar chalane par
 Settings tab me apni Anthropic API key daalo (console.anthropic.com se).
+# sonuyadav43998-sudo
