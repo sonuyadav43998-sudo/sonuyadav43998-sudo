@@ -89,9 +89,17 @@ class VoiceManager(
         listening = false
     }
 
-    fun speak(text: String) {
+    fun speak(text: String, tag: String = "auto") {
         val hindi = text.any { it.code in 0x0900..0x097F }
-        tts?.language = if (hindi) Locale("hi", "IN") else Locale("en", "IN")
+        val loc = if (tag == "auto") {
+            if (hindi) Locale("hi", "IN") else Locale.getDefault()
+        } else {
+            Locale.forLanguageTag(tag)
+        }
+        val r = tts?.setLanguage(loc)
+        if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) {
+            tts?.setLanguage(Locale.getDefault())
+        }
         tts?.speak(text.take(3500), TextToSpeech.QUEUE_FLUSH, null, "bina")
     }
 

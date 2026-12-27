@@ -36,6 +36,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import com.bina.ai.Languages
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -134,7 +137,7 @@ fun MainShell(vm: ChatViewModel) {
     val ctx = LocalContext.current
     val voice = remember { VoiceManager(ctx) { text -> vm.send(text, fromVoice = true) } }
     DisposableEffect(Unit) {
-        vm.onReply = { reply -> voice.speak(reply) }
+        vm.onReply = { reply -> voice.speak(reply, vm.lang.value) }
         onDispose {
             vm.onReply = null
             voice.destroy()
@@ -189,7 +192,7 @@ fun ChatScreen(vm: ChatViewModel, voice: VoiceManager) {
     var input by remember { mutableStateOf("") }
 
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) voice.start(vm.lang.value) else voice.error = "माइक की अनुमति नहीं मिली।"
+        if (ok) voice.start(vm.voiceTag()) else voice.error = "माइक की अनुमति नहीं मिली।"
     }
     fun onMic() {
         if (voice.listening) {
@@ -198,7 +201,7 @@ fun ChatScreen(vm: ChatViewModel, voice: VoiceManager) {
         }
         val granted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
-        if (granted) voice.start(vm.lang.value) else permLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        if (granted) voice.start(vm.voiceTag()) else permLauncher.launch(Manifest.permission.RECORD_AUDIO)
     }
 
     LaunchedEffect(messages.size, vm.loading) {
@@ -374,11 +377,16 @@ fun SettingsScreen(vm: ChatViewModel) {
             modifier = Modifier.fillMaxWidth()
         )
 
+        Text("भाषा (AI के जवाब और वॉइस)", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        LanguagePicker(vm)
+        OutlinedTextField(
+            value = vm.customLang.value, onValueChange = vm.customLang::set,
+            label = { Text("कोई और भाषा लिखें, जैसे Bhojpuri (खाली = ऊपर वाली)") },
+            singleLine = true, modifier = Modifier.fillMaxWidth()
+        )
+
         Text("वॉइस", fontWeight = FontWeight.Bold, fontSize = 16.sp)
         SwitchRow("हर जवाब आवाज़ में सुनाएँ", vm.voiceReply.value, vm.voiceReply::set)
-        SwitchRow("वॉइस भाषा: हिंदी (बंद = English)", vm.lang.value == "hi-IN") {
-            vm.lang.set(if (it) "hi-IN" else "en-IN")
-        }
 
         Text("थीम", fontWeight = FontWeight.Bold, fontSize = 16.sp)
         SwitchRow("डार्क थीम", vm.dark.value, vm.dark::set)
@@ -399,5 +407,27 @@ fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+fun LanguagePicker(vm: ChatViewModel) {
+    var open by remember { mutableStateOf(false) }
+    val current = Languages.byTag(vm.lang.value)
+    Box(Modifier.fillMaxWidth()) {
+        OutlinedButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("🌐 " + (current?.label ?: vm.lang.value))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            Languages.all.forEach { l ->
+                DropdownMenuItem(
+                    text = { Text(l.label) },
+                    onClick = {
+                        vm.lang.set(l.tag)
+                        open = false
+                    }
+                )
+            }
+        }
     }
 }

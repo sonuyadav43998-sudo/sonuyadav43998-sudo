@@ -29,6 +29,7 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     val userName = StrPref(store, "user_name")
     val about = StrPref(store, "about")
     val lang = StrPref(store, "lang", "hi-IN")
+    val customLang = StrPref(store, "custom_lang")
     val memoryOn = BoolPref(store, "memory_on", true)
     val voiceReply = BoolPref(store, "voice_reply", false)
     val dark = BoolPref(store, "dark", true)
@@ -42,10 +43,28 @@ class ChatViewModel(app: Application) : AndroidViewModel(app) {
     /** UI isse voice se jawab bulwata hai. */
     var onReply: ((String) -> Unit)? = null
 
+    /** Voice (STT/TTS) ke liye locale tag. */
+    fun voiceTag(): String =
+        if (lang.value == "auto") java.util.Locale.getDefault().toLanguageTag() else lang.value
+
+    /** AI kis bhasha me jawab de; null = jis bhasha me user likhe. */
+    private fun replyLanguage(): String? {
+        val custom = customLang.value.trim()
+        if (custom.isNotEmpty()) return custom
+        if (lang.value == "auto") return null
+        return Languages.byTag(lang.value)?.name
+    }
+
     private fun systemPrompt(): String {
+        val target = replyLanguage()
+        val langRule = if (target == null)
+            "Reply in the same language the user writes in (Hindi by default; Hinglish is fine). "
+        else
+            "Always reply in $target, even if the user writes in another language, " +
+                "unless the user explicitly asks for a different language. "
         val sb = StringBuilder(
             "You are BINA AI, a smart, friendly AI companion inside an Android app. " +
-                "Reply in the same language the user writes in (Hindi by default; Hinglish is fine). " +
+                langRule +
                 "Be concise and clear. You help with questions, learning, creative writing, " +
                 "coding, planning, YouTube/Instagram scripts, translation and summaries."
         )
