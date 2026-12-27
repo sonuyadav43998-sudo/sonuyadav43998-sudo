@@ -1,6 +1,10 @@
 package com.bina.ai.ui
 
 import android.Manifest
+import android.app.Activity
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -72,13 +76,24 @@ import java.util.Locale
 
 @Composable
 fun BinaApp(vm: ChatViewModel = viewModel()) {
+    val view = LocalView.current
+    SideEffect {
+        val w = (view.context as? Activity)?.window
+        if (w != null) {
+            WindowCompat.getInsetsController(w, view).isAppearanceLightStatusBars = !vm.dark.value
+        }
+    }
     BinaTheme(vm.dark.value) {
         var splash by remember { mutableStateOf(true) }
         LaunchedEffect(Unit) {
             delay(1800)
             splash = false
         }
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background,
+            contentColor = MaterialTheme.colorScheme.onBackground
+        ) {
             if (splash) SplashScreen() else MainShell(vm)
         }
     }
